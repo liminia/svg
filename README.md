@@ -1,9 +1,9 @@
 # ✒️ LIMINI SVG Editor
 
 <p align="center">
-  <strong>A Lightweight Vector Graphics Editor</strong>
+  <strong>A Lightweight & Enhanced Vector Graphics Editor</strong>
   <br/>
-  ویرایشگر گرافیکی برداری تحت وب برای طراحی و ویرایش فایل‌های SVG
+  ویرایشگر گرافیکی برداری تحت وب برای طراحی، ویرایش و مدیریت فایل‌های SVG
 </p>
 
 <p align="center">
@@ -22,69 +22,95 @@
 
 LIMINI SVG Editor is a browser-based vector graphics editor designed for creating, editing, and managing SVG artwork.
 
-Featuring a multi-panel workspace, an interactive SVG canvas, and a layer management system, it provides essential vector editing tools in a clean and responsive environment.
+Featuring an interactive canvas, a dedicated design inspector, and an advanced layer management panel, it provides an organized workspace for vector design.
 
-Whether you are working with existing SVG files or creating new vector compositions, LIMINI SVG Editor offers a practical workspace for your design workflow.
+The updated interface focuses on improving the overall editing experience with more accessible tools, refined workspace interactions, enhanced import and export workflows, and a responsive layout optimized for both desktop and mobile devices.
+
+Whether you are creating new vector compositions or editing existing artwork, LIMINI SVG Editor offers a practical workspace for your design workflow.
 
 **فارسی**
 
-LIMINI SVG Editor یک ویرایشگر گرافیکی برداری تحت وب است که برای طراحی، ویرایش و مدیریت تصاویر SVG توسعه داده شده است.
+LIMINI SVG Editor یک ویرایشگر گرافیکی برداری تحت وب برای طراحی، ویرایش و مدیریت تصاویر SVG است.
 
-این ابزار با ارائه محیط کاری چندبخشی، بوم طراحی تعاملی و سیستم مدیریت لایه‌ها، امکانات کاربردی ویرایش تصاویر برداری را در اختیار کاربران قرار می‌دهد.
+این ابزار با ارائه بوم طراحی تعاملی، پنل تنظیمات و سیستم مدیریت لایه‌ها، محیطی منظم برای انجام پروژه‌های گرافیکی برداری فراهم می‌کند.
 
-چه قصد ویرایش فایل‌های SVG موجود را داشته باشید و چه بخواهید یک ترکیب گرافیکی جدید طراحی کنید، می‌توانید از این ابزار برای مدیریت فرایند طراحی خود استفاده کنید.
+در نسخه جدید، رابط کاربری و فرایندهای طراحی بهینه‌تر شده‌اند؛ دسترسی به ابزارها ساده‌تر شده، امکانات ورود و خروجی توسعه پیدا کرده و محیط کار برای استفاده در دسکتاپ و موبایل بهبود یافته است.
 
 ## ✨ Features | امکانات
 
 | Feature | قابلیت |
 |---|---|
 | 🎨 Interactive SVG Canvas | بوم طراحی تعاملی |
-| ✒️ Pen Tool | ابزار ترسیم مسیرهای برداری |
-| 🔗 Node Editing | ویرایش نقاط و منحنی‌ها |
+| ✒️ Vector Drawing Tools | ابزارهای ترسیم برداری |
+| 🔗 Node Editing | ویرایش نقاط و مسیرها |
 | 📐 Custom Artboards | ساخت فریم با ابعاد دلخواه |
-| 📄 Preset Frame Sizes | ابعاد آماده A4، A5 و سایر قالب‌ها |
+| 📄 Preset Frame Sizes | ابعاد آماده فریم |
 | 🗂️ Layer Management | مدیریت و سازمان‌دهی لایه‌ها |
 | 👥 Group & Ungroup | گروه‌بندی و جداسازی عناصر |
 | ↕️ Layer Ordering | تغییر ترتیب قرارگیری لایه‌ها |
+| 👁️ Layer Visibility | مدیریت نمایش عناصر |
 | 📋 Copy & Paste | کپی و جای‌گذاری عناصر |
 | 🔄 Undo & Redo | بازگشت و تکرار تغییرات |
 | 🔍 Zoom & Pan | بزرگ‌نمایی و جابه‌جایی در بوم |
 | 🔒 Aspect Ratio Lock | حفظ تناسب ابعاد عناصر |
-| 📥 SVG Import | وارد کردن فایل و کد SVG |
+| 🎛️ Design Inspector | تنظیم ویژگی‌های عناصر انتخاب‌شده |
+| 📥 SVG Import | وارد کردن فایل SVG |
+| 🖼️ Image Import | وارد کردن تصاویر |
 | 📤 SVG Export | دریافت خروجی SVG |
-| 🖼️ PNG Export | خروجی تصویری PNG |
-| 🎯 Selective Export | خروجی گرفتن از فریم یا لایه‌های انتخابی |
-| 🔍 High-Resolution Export | خروجی PNG با مقیاس 1x، 2x و 3x |
+| 🖼️ PNG Export | دریافت خروجی تصویری PNG |
+| 🎯 Selective Export | خروجی گرفتن از لایه‌های انتخابی |
+| 🔍 Export Scale Options | خروجی با مقیاس‌های مختلف |
 | 🪟 Transparent Background | خروجی با پس‌زمینه شفاف |
+| 👀 Export Preview | پیش‌نمایش خروجی پیش از دریافت |
 | 📱 Responsive Workspace | محیط کار سازگار با موبایل و دسکتاپ |
 
 ## 🖥️ Workspace | محیط طراحی
 
-The editor is organized into three main sections:
+The editor is organized into three main sections, providing a structured workflow for vector editing.
 
 **1. Design & Inspector Panel**
 
-Control the properties, dimensions, and appearance of selected elements.
+Manage the properties, dimensions, and appearance of selected elements through a dedicated settings panel.
 
 پنل تنظیمات برای مدیریت ویژگی‌ها، ابعاد و ظاهر عناصر انتخاب‌شده.
 
 **2. Canvas**
 
-An interactive workspace for creating and editing vector compositions.
+An interactive workspace for creating and editing vector compositions, with zoom controls and aspect ratio management.
 
-بوم اصلی طراحی برای ایجاد و ویرایش ترکیب‌های گرافیکی برداری.
+بوم اصلی طراحی برای ایجاد و ویرایش ترکیب‌های گرافیکی، همراه با کنترل بزرگ‌نمایی و تناسب ابعاد.
 
 **3. Layers Panel**
 
-Manage elements, organize layers, group objects, and control their stacking order.
+Organize design elements, manage groups, and control the stacking order of objects.
 
-پنل مدیریت لایه‌ها برای سازمان‌دهی عناصر، گروه‌بندی و تغییر ترتیب آن‌ها.
+پنل مدیریت لایه‌ها برای سازمان‌دهی عناصر، گروه‌بندی و تغییر ترتیب قرارگیری آن‌ها.
+
+## 📱 Responsive Experience | تجربه کاربری در موبایل
+
+LIMINI SVG Editor is designed to provide a more accessible editing experience across different screen sizes.
+
+**English**
+
+- Collapsible side panels for mobile devices.
+- Floating toolbar for easier access to editing tools.
+- Quick access to modifier keys.
+- Dedicated controls for opening design and layer panels.
+- Responsive export and import dialogs.
+
+**فارسی**
+
+- پنل‌های کناری کشویی برای استفاده در موبایل
+- نوار ابزار شناور برای دسترسی سریع‌تر به ابزارهای طراحی
+- دسترسی سریع به کلیدهای کمکی
+- کنترل‌های اختصاصی برای باز و بسته کردن پنل‌ها
+- پنجره‌های واکنش‌گرا برای ورود و دریافت خروجی فایل‌ها
 
 ## 📐 Artboard Presets | ابعاد آماده فریم
 
-LIMINI SVG Editor includes predefined canvas sizes for common design needs.
+Create artboards using predefined dimensions or customize the canvas according to your needs.
 
-این ابزار دارای ابعاد آماده برای کاربردهای مختلف طراحی است.
+**قابلیت‌های تنظیم فریم**
 
 - A4 Portrait
 - A4 Landscape
@@ -94,25 +120,34 @@ LIMINI SVG Editor includes predefined canvas sizes for common design needs.
 - Business Card
 - Custom Dimensions
 
-## 📦 Export Options | تنظیمات خروجی
+## 📦 Import & Export | ورود و خروجی فایل
 
-**SVG Export**
-- Export the complete artboard.
-- Export selected layers only.
+**Import**
+
+- Import existing SVG files.
+- Import image files.
+- Import project files in supported formats.
+
+**Export**
+
+- Export the complete artboard as SVG.
+- Export selected layers.
 - Copy SVG source code.
-
-**PNG Export**
-- Export the complete artboard or selected layers.
-- Choose between 1x, 2x, and 3x resolution.
+- Export as PNG.
+- Choose different output scales.
 - Enable transparent background.
+- Preview the result before exporting.
 
 **فارسی**
 
-- خروجی SVG از کل فریم یا لایه‌های انتخابی
+- وارد کردن فایل‌های SVG و تصاویر
+- وارد کردن پروژه‌های ذخیره‌شده در قالب‌های پشتیبانی‌شده
+- دریافت خروجی SVG از کل فریم یا لایه‌های انتخابی
 - کپی مستقیم کد SVG
-- خروجی PNG با کیفیت‌های 1x، 2x و 3x
+- دریافت خروجی PNG
+- انتخاب مقیاس خروجی
 - امکان دریافت خروجی با پس‌زمینه شفاف
-- برش خروجی متناسب با محدوده لایه‌های انتخاب‌شده
+- مشاهده پیش‌نمایش پیش از دریافت فایل
 
 ## ⌨️ Keyboard Shortcuts | میانبرهای صفحه‌کلید
 
@@ -138,7 +173,7 @@ Start creating and editing vector graphics directly in your browser.
   </a>
 </p>
 
-🔗 https://liminia.github.io/svg/
+🔗 [https://liminia.github.io/svg/](https://liminia.github.io/svg/)
 
 ## 🛠️ Technology | تکنولوژی
 
