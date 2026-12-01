@@ -18,8 +18,9 @@
       --accent: #0d99ff;
       --accent-hover: #007be5;
       --accent-soft: rgba(13, 153, 255, 0.16);
+      --guide-cyan: #00e5ff;
+      --snap-green: #14ae5c;
       --danger: #f24822;
-      --success: #14ae5c;
       --purple: #9747ff;
       --canvas-bg: #161616;
       --radius-sm: 6px;
@@ -190,7 +191,6 @@
       gap: 12px;
     }
 
-    /* Mobile Drawer Edge Tab */
     .drawer-edge-tab { display: none; }
 
     /* Layers Tree */
@@ -418,7 +418,7 @@
     .preset-btn strong { font-size: 11px; color: #fff; }
     .preset-btn span { font-size: 10px; color: var(--text-muted); direction: ltr; }
 
-    /* Center Canvas & Dynamic Cursors */
+    /* Center Canvas & Rulers */
     .canvas-stage {
       flex: 1;
       position: relative;
@@ -433,6 +433,73 @@
       width: 100%;
       height: 100%;
       display: block;
+    }
+
+    /* Illustrator Rulers */
+    .ruler-corner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      background: #252528;
+      border-right: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+      z-index: 19;
+      display: grid;
+      place-items: center;
+      font-size: 9px;
+      font-family: monospace;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .ruler-corner:hover { color: #fff; background: #333; }
+
+    .ruler-bar-h {
+      position: absolute;
+      top: 0;
+      left: 22px;
+      right: 0;
+      height: 22px;
+      background: #252528;
+      border-bottom: 1px solid var(--border-light);
+      z-index: 18;
+      cursor: ns-resize;
+    }
+
+    .ruler-bar-v {
+      position: absolute;
+      top: 22px;
+      left: 0;
+      bottom: 0;
+      width: 22px;
+      background: #252528;
+      border-right: 1px solid var(--border-light);
+      z-index: 18;
+      cursor: ew-resize;
+    }
+
+    .rulers-hidden .ruler-bar-h,
+    .rulers-hidden .ruler-bar-v {
+      display: none;
+    }
+
+    /* Mobile Laptop-Trackpad Virtual Cursor */
+    .trackpad-cursor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      z-index: 26;
+      display: none;
+      transform: translate(-100px, -100px);
+      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
+      transition: transform 0.02s linear;
+    }
+    .trackpad-cursor.active-press {
+      transform: scale(0.9);
     }
 
     .cursor-select { cursor: default; }
@@ -451,7 +518,7 @@
     /* Centered Top Zoom Pill */
     .zoom-pill {
       position: absolute;
-      top: 12px;
+      top: 30px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(44, 44, 44, 0.92);
@@ -467,11 +534,12 @@
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       z-index: 15;
     }
+    .rulers-hidden .zoom-pill { top: 12px; }
 
     /* Floating Aspect Ratio Lock Pill on Canvas */
     .canvas-ratio-pill {
       position: absolute;
-      top: 12px;
+      top: 30px;
       right: 12px;
       background: var(--bg-panel);
       border: 1px solid var(--border-light);
@@ -486,6 +554,7 @@
       box-shadow: 0 4px 14px rgba(0,0,0,0.3);
       cursor: pointer;
     }
+    .rulers-hidden .canvas-ratio-pill { top: 12px; }
     .canvas-ratio-pill.locked {
       border-color: var(--accent);
       color: #66bfff;
@@ -854,7 +923,7 @@
         align-items: center;
         justify-content: center;
         position: absolute;
-        top: 54px;
+        top: 66px;
         width: 34px;
         height: 44px;
         background: var(--bg-panel);
@@ -949,6 +1018,18 @@
 
     <!-- Center Canvas -->
     <main class="canvas-stage cursor-select" id="canvas-stage">
+      <!-- Illustrator Rulers -->
+      <div class="ruler-corner" id="ruler-corner" onclick="toggleRulers()" title="نمایش/مخفی کردن خط‌کش (Ctrl+R)">mm</div>
+      <canvas class="ruler-bar-h" id="ruler-h"></canvas>
+      <canvas class="ruler-bar-v" id="ruler-v"></canvas>
+
+      <!-- Mobile Laptop-Trackpad Virtual Cursor -->
+      <div class="trackpad-cursor" id="trackpad-cursor">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M4 3l7.2 17.5 2.7-6.6 6.6-2.7L4 3z" fill="#ffffff" stroke="#111111" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
       <!-- Centered Zoom Controls -->
       <div class="zoom-pill">
         <button onclick="zoomCanvas(1.2)" style="padding:2px 6px;color:#fff;font-weight:700;" title="بزرگ‌نمایی">+</button>
@@ -967,6 +1048,7 @@
         <g id="viewport">
           <g id="artboard-layer"></g>
           <g id="scene-layer"></g>
+          <g id="guides-layer"></g>
           <g id="overlay-layer"></g>
         </g>
       </svg>
@@ -1139,14 +1221,21 @@
       elements: [],
       selectedIds: [],
       tool: 'select',
-      view: { x: 120, y: 40, zoom: 0.75 },
+      view: { x: 120, y: 52, zoom: 0.75 },
       clipboard: [],
       aspectLocked: false,
-      selectedNodeIndices: [0], // Multi-node selection array
+      selectedNodeIndices: [0],
       polygonSides: 5,
       vMods: { shift: false, alt: false, ctrl: false, space: false },
-      eyedropperTarget: null // 'fill' | 'stroke' | null
+      eyedropperTarget: null,
+      rulersVisible: true,
+      guides: [], // { id, orientation: 'h' | 'v', pos }
+      guidesLocked: false,
+      snapEnabled: true
     };
+
+    let activeSnapIndicator = { x: null, y: null };
+    let lastMouseCanvasPt = null;
 
     let penState = {
       active: false,
@@ -1170,6 +1259,7 @@
       const snap = JSON.stringify({
         frame: state.frame,
         elements: state.elements,
+        guides: state.guides,
         penActive: penState.active,
         penNodes: penState.nodes
       });
@@ -1185,6 +1275,7 @@
       const snap = JSON.parse(snapStr);
       state.frame = snap.frame;
       state.elements = snap.elements;
+      if (snap.guides) state.guides = snap.guides;
       if (snap.penActive && snap.penNodes && snap.penNodes.length > 0) {
         penState.active = true;
         penState.nodes = snap.penNodes;
@@ -1280,6 +1371,293 @@
     }
 
     // ==========================================
+    // ILLUSTRATOR RULERS & MAGNETIC GUIDE SNAPPING
+    // ==========================================
+    function toggleRulers() {
+      state.rulersVisible = !state.rulersVisible;
+      const stage = document.getElementById('canvas-stage');
+      stage.classList.toggle('rulers-hidden', !state.rulersVisible);
+      renderRulers();
+      renderGuides();
+    }
+
+    function clearAllGuides() {
+      state.guides = [];
+      activeSnapIndicator = { x: null, y: null };
+      pushHistory();
+      render();
+      showToast('تمام خطوط راهنما پاک شدند');
+    }
+
+    function toggleGuidesLock() {
+      state.guidesLocked = !state.guidesLocked;
+      render();
+      showToast(state.guidesLocked ? 'خطوط راهنما قفل شدند' : 'قفل خطوط راهنما باز شد');
+    }
+
+    function getSnapThreshold() {
+      return 8 / state.view.zoom;
+    }
+
+    function snapPointToGuides(pt) {
+      activeSnapIndicator.x = null;
+      activeSnapIndicator.y = null;
+      if (!state.snapEnabled || !state.rulersVisible || !state.guides.length) {
+        return { x: pt.x, y: pt.y };
+      }
+
+      const thresh = getSnapThreshold();
+      let sx = pt.x;
+      let sy = pt.y;
+      let bestDx = thresh;
+      let bestDy = thresh;
+
+      state.guides.forEach(g => {
+        if (g.orientation === 'v') {
+          const d = Math.abs(pt.x - g.pos);
+          if (d < bestDx) {
+            bestDx = d;
+            sx = g.pos;
+            activeSnapIndicator.x = g.pos;
+          }
+        } else if (g.orientation === 'h') {
+          const d = Math.abs(pt.y - g.pos);
+          if (d < bestDy) {
+            bestDy = d;
+            sy = g.pos;
+            activeSnapIndicator.y = g.pos;
+          }
+        }
+      });
+
+      return { x: sx, y: sy };
+    }
+
+    function snapBoundsToGuides(bounds) {
+      activeSnapIndicator.x = null;
+      activeSnapIndicator.y = null;
+      if (!state.snapEnabled || !state.rulersVisible || !state.guides.length) {
+        return { dx: 0, dy: 0 };
+      }
+
+      const thresh = getSnapThreshold();
+      let bestDx = thresh;
+      let snapDx = 0;
+      let bestDy = thresh;
+      let snapDy = 0;
+
+      const xEdges = [bounds.x, bounds.x + bounds.w / 2, bounds.x + bounds.w];
+      const yEdges = [bounds.y, bounds.y + bounds.h / 2, bounds.y + bounds.h];
+
+      state.guides.forEach(g => {
+        if (g.orientation === 'v') {
+          xEdges.forEach(edge => {
+            const diff = g.pos - edge;
+            if (Math.abs(diff) < Math.abs(bestDx)) {
+              bestDx = diff;
+              snapDx = diff;
+              activeSnapIndicator.x = g.pos;
+            }
+          });
+        } else if (g.orientation === 'h') {
+          yEdges.forEach(edge => {
+            const diff = g.pos - edge;
+            if (Math.abs(diff) < Math.abs(bestDy)) {
+              bestDy = diff;
+              snapDy = diff;
+              activeSnapIndicator.y = g.pos;
+            }
+          });
+        }
+      });
+
+      return { dx: snapDx, dy: snapDy };
+    }
+
+    function renderRulers() {
+      const corner = document.getElementById('ruler-corner');
+      if (corner) corner.textContent = state.rulersVisible ? state.frame.unit : '⊞';
+      if (!state.rulersVisible) return;
+
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const isMm = state.frame.unit === 'mm';
+      const unitFactor = isMm ? PX_PER_MM : 1;
+
+      // Determine smart Illustrator-like major tick interval
+      const rawStep = 80 / (state.view.zoom * unitFactor);
+      const niceSteps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
+      const majorUnit = niceSteps.find(s => s >= rawStep) || 1000;
+      const subDivs = majorUnit >= 10 ? 5 : 2;
+      const minorUnit = majorUnit / subDivs;
+
+      // Horizontal Ruler
+      const hCanvas = document.getElementById('ruler-h');
+      const hW = Math.max(10, Math.floor(rect.width - 22));
+      const hH = 22;
+      hCanvas.width = hW * dpr;
+      hCanvas.height = hH * dpr;
+      hCanvas.style.width = hW + 'px';
+      hCanvas.style.height = hH + 'px';
+      const hCtx = hCanvas.getContext('2d');
+      hCtx.scale(dpr, dpr);
+      hCtx.fillStyle = '#252528';
+      hCtx.fillRect(0, 0, hW, hH);
+
+      // Highlight Artboard range on horizontal ruler
+      const abLeft = state.view.x - 22;
+      const abRight = state.view.x + state.frame.w * state.view.zoom - 22;
+      hCtx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      hCtx.fillRect(Math.max(0, abLeft), 0, Math.max(0, Math.min(hW, abRight) - Math.max(0, abLeft)), hH);
+
+      const startUnitX = Math.floor(((22 - state.view.x) / state.view.zoom) / unitFactor / minorUnit) * minorUnit;
+      const endUnitX = Math.ceil(((rect.width - state.view.x) / state.view.zoom) / unitFactor / minorUnit) * minorUnit;
+
+      hCtx.strokeStyle = '#666';
+      hCtx.fillStyle = '#a3a3a3';
+      hCtx.font = '9px monospace';
+      hCtx.textBaseline = 'top';
+
+      for (let u = startUnitX; u <= endUnitX; u += minorUnit) {
+        const px = u * unitFactor;
+        const sx = state.view.x + px * state.view.zoom - 22;
+        if (sx < -20 || sx > hW + 20) continue;
+        const isMajor = Math.abs(Math.round(u / majorUnit) * majorUnit - u) < 0.001;
+        hCtx.beginPath();
+        hCtx.moveTo(Math.round(sx) + 0.5, isMajor ? 4 : 13);
+        hCtx.lineTo(Math.round(sx) + 0.5, hH);
+        hCtx.stroke();
+        if (isMajor) {
+          hCtx.fillText(Math.round(u), sx + 3, 2);
+        }
+      }
+
+      // Live Mouse Hairline on Horizontal Ruler
+      if (lastMouseCanvasPt) {
+        const mx = state.view.x + lastMouseCanvasPt.x * state.view.zoom - 22;
+        if (mx >= 0 && mx <= hW) {
+          hCtx.strokeStyle = '#0d99ff';
+          hCtx.beginPath();
+          hCtx.moveTo(mx, 0);
+          hCtx.lineTo(mx, hH);
+          hCtx.stroke();
+        }
+      }
+
+      // Vertical Ruler
+      const vCanvas = document.getElementById('ruler-v');
+      const vW = 22;
+      const vH = Math.max(10, Math.floor(rect.height - 22));
+      vCanvas.width = vW * dpr;
+      vCanvas.height = vH * dpr;
+      vCanvas.style.width = vW + 'px';
+      vCanvas.style.height = vH + 'px';
+      const vCtx = vCanvas.getContext('2d');
+      vCtx.scale(dpr, dpr);
+      vCtx.fillStyle = '#252528';
+      vCtx.fillRect(0, 0, vW, vH);
+
+      const abTop = state.view.y - 22;
+      const abBottom = state.view.y + state.frame.h * state.view.zoom - 22;
+      vCtx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      vCtx.fillRect(0, Math.max(0, abTop), vW, Math.max(0, Math.min(vH, abBottom) - Math.max(0, abTop)));
+
+      const startUnitY = Math.floor(((22 - state.view.y) / state.view.zoom) / unitFactor / minorUnit) * minorUnit;
+      const endUnitY = Math.ceil(((rect.height - state.view.y) / state.view.zoom) / unitFactor / minorUnit) * minorUnit;
+
+      vCtx.strokeStyle = '#666';
+      vCtx.fillStyle = '#a3a3a3';
+      vCtx.font = '9px monospace';
+
+      for (let u = startUnitY; u <= endUnitY; u += minorUnit) {
+        const py = u * unitFactor;
+        const sy = state.view.y + py * state.view.zoom - 22;
+        if (sy < -20 || sy > vH + 20) continue;
+        const isMajor = Math.abs(Math.round(u / majorUnit) * majorUnit - u) < 0.001;
+        vCtx.beginPath();
+        vCtx.moveTo(isMajor ? 4 : 13, Math.round(sy) + 0.5);
+        vCtx.lineTo(vW, Math.round(sy) + 0.5);
+        vCtx.stroke();
+        if (isMajor) {
+          vCtx.save();
+          vCtx.translate(11, sy + 3);
+          vCtx.rotate(-Math.PI / 2);
+          vCtx.textAlign = 'right';
+          vCtx.fillText(Math.round(u), 0, -8);
+          vCtx.restore();
+        }
+      }
+
+      if (lastMouseCanvasPt) {
+        const my = state.view.y + lastMouseCanvasPt.y * state.view.zoom - 22;
+        if (my >= 0 && my <= vH) {
+          vCtx.strokeStyle = '#0d99ff';
+          vCtx.beginPath();
+          vCtx.moveTo(0, my);
+          vCtx.lineTo(vW, my);
+          vCtx.stroke();
+        }
+      }
+    }
+
+    function renderGuides() {
+      const gl = document.getElementById('guides-layer');
+      if (!gl) return;
+      if (!state.rulersVisible || !state.guides.length) {
+        gl.innerHTML = '';
+        return;
+      }
+
+      const z = state.view.zoom;
+      const span = 12000;
+      let html = '';
+
+      state.guides.forEach(g => {
+        const isSnapped = (g.orientation === 'v' && activeSnapIndicator.x === g.pos) ||
+                          (g.orientation === 'h' && activeSnapIndicator.y === g.pos);
+        const color = isSnapped ? '#14ae5c' : '#00e5ff';
+        const sw = (isSnapped ? 1.8 : 1.1) / z;
+        const dash = isSnapped ? '' : `stroke-dasharray="${5 / z} ${4 / z}"`;
+
+        if (g.orientation === 'h') {
+          html += `
+            <line x1="${-span}" y1="${g.pos}" x2="${span}" y2="${g.pos}" stroke="${color}" stroke-width="${sw}" ${dash} pointer-events="none" />
+            <line data-guide-id="${g.id}" x1="${-span}" y1="${g.pos}" x2="${span}" y2="${g.pos}" stroke="transparent" stroke-width="${12 / z}" style="cursor:${state.guidesLocked ? 'default' : 'ns-resize'}" />
+          `;
+        } else {
+          html += `
+            <line x1="${g.pos}" y1="${-span}" x2="${g.pos}" y2="${span}" stroke="${color}" stroke-width="${sw}" ${dash} pointer-events="none" />
+            <line data-guide-id="${g.id}" x1="${g.pos}" y1="${-span}" x2="${g.pos}" y2="${span}" stroke="transparent" stroke-width="${12 / z}" style="cursor:${state.guidesLocked ? 'default' : 'ew-resize'}" />
+          `;
+        }
+      });
+
+      gl.innerHTML = html;
+    }
+
+    // Dragging from Horizontal or Vertical Ruler creates a new Guide
+    document.getElementById('ruler-h').addEventListener('pointerdown', (e) => {
+      if (state.guidesLocked) return showToast('خطوط راهنما قفل هستند');
+      e.stopPropagation();
+      const pt = screenToCanvas(e.clientX, e.clientY);
+      const newGuide = { id: uid(), orientation: 'h', pos: pt.y };
+      state.guides.push(newGuide);
+      dragOp = { type: 'guide-drag', guide: newGuide, isNew: true };
+      renderGuides();
+    });
+
+    document.getElementById('ruler-v').addEventListener('pointerdown', (e) => {
+      if (state.guidesLocked) return showToast('خطوط راهنما قفل هستند');
+      e.stopPropagation();
+      const pt = screenToCanvas(e.clientX, e.clientY);
+      const newGuide = { id: uid(), orientation: 'v', pos: pt.x };
+      state.guides.push(newGuide);
+      dragOp = { type: 'guide-drag', guide: newGuide, isNew: true };
+      renderGuides();
+    });
+
+    // ==========================================
     // DYNAMIC CURSOR CONTROLLER
     // ==========================================
     function updateCanvasCursor(isPanningNow = false) {
@@ -1325,9 +1703,7 @@
             showToast(`رنگ ${result.sRGBHex} انتخاب شد`);
           }
           return;
-        } catch (err) {
-          // Fallback to in-canvas picker if user cancelled or unsupported
-        }
+        } catch (err) {}
       }
       state.eyedropperTarget = state.eyedropperTarget === targetProp ? null : targetProp;
       render();
@@ -1341,7 +1717,7 @@
       const scale = Math.min((stage.width - 60) / state.frame.w, (stage.height - 120) / state.frame.h, 0.85);
       state.view.zoom = Math.max(0.28, Number(scale.toFixed(2)));
       state.view.x = (stage.width - state.frame.w * state.view.zoom) / 2;
-      state.view.y = Math.max(46, (stage.height - state.frame.h * state.view.zoom) / 2 - 10);
+      state.view.y = Math.max(54, (stage.height - state.frame.h * state.view.zoom) / 2 - 4);
 
       const welcomeDesign = {
         id: uid(),
@@ -1437,6 +1813,9 @@
       state.elements = [welcomeDesign];
       pushHistory();
       render();
+      window.addEventListener('resize', () => {
+        renderRulers();
+      });
     }
 
     // ==========================================
@@ -2113,13 +2492,36 @@
     }
 
     // ==========================================
-    // POINTER INTERACTIONS (ALT-CLONE, MULTI-NODE, CURSORS, PAN & MARQUEE)
+    // POINTER & LAPTOP-TRACKPAD TOUCH ENGINE
     // ==========================================
     const svgEl = document.getElementById('editor-svg');
     let dragOp = null;
     let spacePressed = false;
     let activePointers = new Map();
     let twoFingerPan = null;
+
+    // Trackpad Virtual Mouse State for Touch Devices
+    let trackpad = {
+      cursorScreenX: null,
+      cursorScreenY: null,
+      lastTapTime: 0,
+      lastTapX: 0,
+      lastTapY: 0,
+      isDoubleTapDragging: false,
+      lastTouchX: 0,
+      lastTouchY: 0,
+      activeTouchId: null
+    };
+
+    function updateVirtualCursorDOM(screenX, screenY, isPressed = false) {
+      const cur = document.getElementById('trackpad-cursor');
+      const stageRect = document.getElementById('canvas-stage').getBoundingClientRect();
+      if (!cur) return;
+      cur.style.display = 'block';
+      const relX = screenX - stageRect.left;
+      const relY = screenY - stageRect.top;
+      cur.style.transform = `translate(${relX}px, ${relY}px) ${isPressed ? 'scale(0.88)' : 'scale(1)'}`;
+    }
 
     function screenToCanvas(clientX, clientY) {
       const rect = svgEl.getBoundingClientRect();
@@ -2129,12 +2531,20 @@
       };
     }
 
-    svgEl.addEventListener('pointerdown', (e) => {
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    function getHitTargetAtScreen(clientX, clientY) {
+      const cur = document.getElementById('trackpad-cursor');
+      const prevDisplay = cur ? cur.style.display : 'none';
+      if (cur) cur.style.display = 'none';
+      const el = document.elementFromPoint(clientX, clientY);
+      if (cur) cur.style.display = prevDisplay;
+      return el || svgEl;
+    }
 
+    // Unified Primary Click-Down Handler (used by Mouse Left-Click AND Mobile Trackpad Double-Tap)
+    function handlePrimaryClickDown(clientX, clientY, targetEl, modifiers = {}, isTouchMode = false) {
       // In-Canvas Eyedropper Color Sampling
       if (state.eyedropperTarget) {
-        const hitId = e.target.closest('[data-el-id]')?.dataset.elId;
+        const hitId = targetEl.closest('[data-el-id]')?.dataset.elId;
         let sampledColor = state.frame.bg;
         if (hitId) {
           const hitEl = findElement(hitId);
@@ -2150,37 +2560,26 @@
         return;
       }
 
-      // Two-finger touch pan ONLY (no rotation)
-      if (activePointers.size === 2) {
-        dragOp = null;
-        marqueeBox = null;
-        const pts = Array.from(activePointers.values());
-        const midX = (pts[0].x + pts[1].x) / 2;
-        const midY = (pts[0].y + pts[1].y) / 2;
-        twoFingerPan = {
-          startMidX: midX,
-          startMidY: midY,
-          origViewX: state.view.x,
-          origViewY: state.view.y
-        };
-        updateCanvasCursor(true);
-        renderOverlay();
-        return;
-      }
-
-      // Middle mouse button or Spacebar triggers Canvas Pan
-      if ((e.button === 1 || isSpaceActive()) && !penState.isDraggingHandle) {
-        e.preventDefault();
-        dragOp = { type: 'pan', startX: e.clientX - state.view.x, startY: e.clientY - state.view.y };
+      if (isSpaceActive() && !penState.isDraggingHandle) {
+        dragOp = { type: 'pan', startX: clientX - state.view.x, startY: clientY - state.view.y };
         updateCanvasCursor(true);
         return;
       }
 
-      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const rawPt = screenToCanvas(clientX, clientY);
+      const pt = snapPointToGuides(rawPt);
 
-      const pt = screenToCanvas(e.clientX, e.clientY);
-      const handleType = e.target.dataset.handle;
+      // Existing Guide Dragging
+      const guideId = targetEl.dataset?.guideId;
+      if (guideId && !state.guidesLocked) {
+        const guide = state.guides.find(g => g.id === guideId);
+        if (guide) {
+          dragOp = { type: 'guide-drag', guide, isNew: false };
+          return;
+        }
+      }
 
+      const handleType = targetEl.dataset?.handle;
       if (handleType && state.selectedIds.length === 1) {
         const el = findElement(state.selectedIds[0]);
         if (el && !el.locked) {
@@ -2201,12 +2600,12 @@
       if (state.tool === 'node' && state.selectedIds.length === 1) {
         const el = findElement(state.selectedIds[0]);
         if (el && el.type === 'path') {
-          if (e.target.dataset.nodeIdx !== undefined) {
-            const idx = Number(e.target.dataset.nodeIdx);
-            const part = e.target.dataset.nodePart || 'anchor';
+          if (targetEl.dataset?.nodeIdx !== undefined) {
+            const idx = Number(targetEl.dataset.nodeIdx);
+            const part = targetEl.dataset.nodePart || 'anchor';
 
             if (part === 'anchor') {
-              if (isShiftActive(e)) {
+              if (isShiftActive(modifiers)) {
                 if (state.selectedNodeIndices.includes(idx)) {
                   state.selectedNodeIndices = state.selectedNodeIndices.filter(i => i !== idx);
                   if (!state.selectedNodeIndices.length) state.selectedNodeIndices = [idx];
@@ -2220,7 +2619,7 @@
               state.selectedNodeIndices = [idx];
             }
 
-            if (part === 'anchor' && isAltActive(e)) {
+            if (part === 'anchor' && isAltActive(modifiers)) {
               const n = el.nodes[idx];
               if (n.hIn || n.hOut) {
                 convertSelectedNodesToSharp();
@@ -2241,15 +2640,15 @@
             return;
           }
 
-          if (e.target.dataset.segIdx !== undefined) {
-            const segIdx = Number(e.target.dataset.segIdx);
+          if (targetEl.dataset?.segIdx !== undefined) {
+            const segIdx = Number(targetEl.dataset.segIdx);
             insertNodeOnSegment(el, segIdx, pt);
             return;
           }
         }
       }
 
-      // Authentic Adobe Illustrator Pen Tool (P)
+      // Adobe Illustrator Pen Tool (P) with Guide Snapping
       if (state.tool === 'pen') {
         if (!penState.active) {
           penState.active = true;
@@ -2284,7 +2683,7 @@
             return;
           }
 
-          const placePt = isShiftActive(e) ? snapAngle45(last, pt) : pt;
+          const placePt = isShiftActive(modifiers) ? snapAngle45(last, pt) : pt;
           penState.nodes.push({ x: placePt.x, y: placePt.y, hIn: null, hOut: null, linked: penState.handlesLinked });
           penState.dragAnchorIdx = penState.nodes.length - 1;
           penState.lastDragPt = placePt;
@@ -2296,7 +2695,6 @@
       }
 
       if (['rect', 'ellipse', 'polygon', 'line'].includes(state.tool)) {
-        const isTouchOrMobile = e.pointerType === 'touch' || window.innerWidth <= 860;
         const newEl = {
           id: uid(),
           type: state.tool,
@@ -2310,7 +2708,7 @@
         };
         state.elements.push(newEl);
         state.selectedIds = [newEl.id];
-        dragOp = { type: 'create', el: newEl, startPt: pt, lockInitialRatio: isTouchOrMobile };
+        dragOp = { type: 'create', el: newEl, startPt: pt, lockInitialRatio: isTouchMode };
         render();
         return;
       }
@@ -2331,13 +2729,13 @@
         return;
       }
 
-      const hitId = e.target.closest('[data-el-id]')?.dataset.elId;
+      const hitId = targetEl.closest('[data-el-id]')?.dataset.elId;
       if (hitId) {
         const el = findElement(hitId);
         if (el && el.locked) return;
 
-        // Alt + Drag = Instant Duplicate (Figma / Illustrator style)
-        if (isAltActive(e) && state.tool === 'select') {
+        // Alt + Drag = Instant Duplicate
+        if (isAltActive(modifiers) && state.tool === 'select') {
           if (!state.selectedIds.includes(hitId)) {
             state.selectedIds = [hitId];
           }
@@ -2352,14 +2750,14 @@
           });
           if (clonedIds.length) {
             state.selectedIds = clonedIds;
-            dragOp = { type: 'move', lastPt: pt, moved: true };
+            dragOp = { type: 'move', lastPt: rawPt, moved: true };
             render();
             showToast('کپی با Alt ایجاد شد');
             return;
           }
         }
 
-        if (isShiftActive(e) || isCtrlActive(e)) {
+        if (isShiftActive(modifiers) || isCtrlActive(modifiers)) {
           if (state.selectedIds.includes(hitId)) {
             state.selectedIds = state.selectedIds.filter(i => i !== hitId);
           } else {
@@ -2373,75 +2771,70 @@
           convertToPathIfNeeded(hitId);
           state.selectedNodeIndices = [0];
         }
-        dragOp = { type: 'move', lastPt: pt, moved: false };
+        dragOp = { type: 'move', lastPt: rawPt, moved: false };
         render();
       } else {
-        // Marquee Selection on empty canvas (selects objects OR multiple nodes when in Node tool!)
-        if (!isShiftActive(e) && !isCtrlActive(e)) {
+        if (!isShiftActive(modifiers) && !isCtrlActive(modifiers)) {
           if (state.tool !== 'node') state.selectedIds = [];
         }
         state.aspectLocked = false;
-        marqueeBox = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+        marqueeBox = { x1: rawPt.x, y1: rawPt.y, x2: rawPt.x, y2: rawPt.y };
         dragOp = {
           type: 'marquee',
-          startPt: pt,
+          startPt: rawPt,
           baseSelected: [...state.selectedIds],
           baseNodeIndices: [...state.selectedNodeIndices]
         };
         render();
       }
-    });
+    }
 
-    window.addEventListener('pointermove', (e) => {
-      if (activePointers.has(e.pointerId)) {
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      }
+    // Unified Pointer Hover / Drag Update (works identically for Mouse and Laptop-Trackpad Touch)
+    function handlePointerHoverOrDrag(clientX, clientY, modifiers = {}) {
+      const rawPt = screenToCanvas(clientX, clientY);
+      lastMouseCanvasPt = rawPt;
+      renderRulers();
 
-      if (twoFingerPan && activePointers.size === 2) {
-        const pts = Array.from(activePointers.values());
-        const midX = (pts[0].x + pts[1].x) / 2;
-        const midY = (pts[0].y + pts[1].y) / 2;
-        state.view.x = twoFingerPan.origViewX + (midX - twoFingerPan.startMidX);
-        state.view.y = twoFingerPan.origViewY + (midY - twoFingerPan.startMidY);
-        updateViewportTransform();
-        return;
-      }
-
-      const pt = screenToCanvas(e.clientX, e.clientY);
+      const snappedPt = snapPointToGuides(rawPt);
 
       if (state.tool === 'pen' && penState.active && !penState.isDraggingHandle) {
         const last = penState.nodes[penState.nodes.length - 1];
-        penState.hoverPt = isShiftActive(e) && last ? snapAngle45(last, pt) : pt;
+        penState.hoverPt = isShiftActive(modifiers) && last ? snapAngle45(last, snappedPt) : snappedPt;
+        renderGuides();
         renderOverlay();
+      } else if (!dragOp && !penState.isDraggingHandle) {
+        renderGuides();
       }
 
       if (penState.active && penState.isDraggingHandle) {
         const curr = penState.nodes[penState.dragAnchorIdx];
         if (curr) {
           if (isSpaceActive() && penState.lastDragPt) {
-            const dx = pt.x - penState.lastDragPt.x;
-            const dy = pt.y - penState.lastDragPt.y;
+            const dx = snappedPt.x - penState.lastDragPt.x;
+            const dy = snappedPt.y - penState.lastDragPt.y;
             curr.x += dx;
             curr.y += dy;
             if (curr.hIn) { curr.hIn.x += dx; curr.hIn.y += dy; }
             if (curr.hOut) { curr.hOut.x += dx; curr.hOut.y += dy; }
-            penState.lastDragPt = pt;
+            penState.lastDragPt = snappedPt;
+            renderGuides();
             renderOverlay();
             return;
           }
 
-          penState.lastDragPt = pt;
-          const targetPt = isShiftActive(e) ? snapAngle45(curr, pt) : pt;
+          penState.lastDragPt = snappedPt;
+          const targetPt = isShiftActive(modifiers) ? snapAngle45(curr, snappedPt) : snappedPt;
           const dx = targetPt.x - curr.x;
           const dy = targetPt.y - curr.y;
 
           if (Math.hypot(dx, dy) > 2.5) {
             curr.hOut = { x: curr.x + dx, y: curr.y + dy };
-            if (penState.handlesLinked && !isAltActive(e) && curr.linked !== false) {
+            if (penState.handlesLinked && !isAltActive(modifiers) && curr.linked !== false) {
               curr.hIn = { x: curr.x - dx, y: curr.y - dy };
-            } else if (isAltActive(e)) {
+            } else if (isAltActive(modifiers)) {
               curr.linked = false;
             }
+            renderGuides();
             renderOverlay();
           }
         }
@@ -2450,34 +2843,37 @@
 
       if (!dragOp) return;
 
+      if (dragOp.type === 'guide-drag') {
+        dragOp.guide.pos = dragOp.guide.orientation === 'h' ? rawPt.y : rawPt.x;
+        renderGuides();
+        return;
+      }
+
       if (dragOp.type === 'pan') {
-        state.view.x = e.clientX - dragOp.startX;
-        state.view.y = e.clientY - dragOp.startY;
+        state.view.x = clientX - dragOp.startX;
+        state.view.y = clientY - dragOp.startY;
         updateViewportTransform();
         return;
       }
 
       if (dragOp.type === 'marquee') {
-        marqueeBox.x2 = pt.x;
-        marqueeBox.y2 = pt.y;
+        marqueeBox.x2 = rawPt.x;
+        marqueeBox.y2 = rawPt.y;
         const rx = Math.min(marqueeBox.x1, marqueeBox.x2);
         const ry = Math.min(marqueeBox.y1, marqueeBox.y2);
         const rw = Math.abs(marqueeBox.x2 - marqueeBox.x1);
         const rh = Math.abs(marqueeBox.y2 - marqueeBox.y1);
 
-        // If in Direct Selection (Node) mode on a path, Marquee selects multiple nodes!
         if (state.tool === 'node' && state.selectedIds.length === 1) {
           const el = findElement(state.selectedIds[0]);
           if (el && el.type === 'path' && el.nodes) {
-            const nodeHits = new Set(isShiftActive(e) ? dragOp.baseNodeIndices : []);
+            const nodeHits = new Set(isShiftActive(modifiers) ? dragOp.baseNodeIndices : []);
             el.nodes.forEach((n, idx) => {
               if (n.x >= rx && n.x <= rx + rw && n.y >= ry && n.y <= ry + rh) {
                 nodeHits.add(idx);
               }
             });
-            if (nodeHits.size > 0) {
-              state.selectedNodeIndices = Array.from(nodeHits);
-            }
+            if (nodeHits.size > 0) state.selectedNodeIndices = Array.from(nodeHits);
             renderOverlay();
             renderInspector();
             return;
@@ -2500,14 +2896,29 @@
       }
 
       if (dragOp.type === 'move') {
-        const dx = pt.x - dragOp.lastPt.x;
-        const dy = pt.y - dragOp.lastPt.y;
-        dragOp.lastPt = pt;
+        const dx = rawPt.x - dragOp.lastPt.x;
+        const dy = rawPt.y - dragOp.lastPt.y;
+        dragOp.lastPt = rawPt;
         dragOp.moved = true;
+
         state.selectedIds.forEach(id => {
           const el = findElement(id);
           if (el && !el.locked) translateElement(el, dx, dy);
         });
+
+        // Magnetic Guide Snapping for Moved Selection Bounds
+        if (state.selectedIds.length === 1) {
+          const single = findElement(state.selectedIds[0]);
+          if (single && !single.locked) {
+            const b = getElementBounds(single);
+            const snapOffset = snapBoundsToGuides(b);
+            if (snapOffset.dx !== 0 || snapOffset.dy !== 0) {
+              translateElement(single, snapOffset.dx, snapOffset.dy);
+              dragOp.lastPt.x += snapOffset.dx;
+              dragOp.lastPt.y += snapOffset.dy;
+            }
+          }
+        }
         render();
         return;
       }
@@ -2515,18 +2926,18 @@
       if (dragOp.type === 'create') {
         const { el, startPt, lockInitialRatio } = dragOp;
         if (el.type === 'line') {
-          const endPt = isShiftActive(e) ? snapAngle45(startPt, pt) : pt;
+          const endPt = isShiftActive(modifiers) ? snapAngle45(startPt, snappedPt) : snappedPt;
           el.x = startPt.x; el.y = startPt.y;
           el.w = endPt.x - startPt.x; el.h = endPt.y - startPt.y;
         } else {
-          const rawW = Math.max(8, Math.abs(pt.x - startPt.x));
-          const rawH = Math.max(8, Math.abs(pt.y - startPt.y));
-          const lock = isShiftActive(e) || lockInitialRatio;
+          const rawW = Math.max(8, Math.abs(snappedPt.x - startPt.x));
+          const rawH = Math.max(8, Math.abs(snappedPt.y - startPt.y));
+          const lock = isShiftActive(modifiers) || lockInitialRatio;
           const size = Math.max(rawW, rawH);
           el.w = lock ? size : rawW;
           el.h = lock ? size : rawH;
-          el.x = pt.x < startPt.x ? startPt.x - el.w : startPt.x;
-          el.y = pt.y < startPt.y ? startPt.y - el.h : startPt.y;
+          el.x = snappedPt.x < startPt.x ? startPt.x - el.w : startPt.x;
+          el.y = snappedPt.y < startPt.y ? startPt.y - el.h : startPt.y;
         }
         render();
         return;
@@ -2535,18 +2946,18 @@
       if (dragOp.type === 'resize') {
         const { el, origBounds, handle, aspectRatio } = dragOp;
         let { x, y, w, h } = origBounds;
-        const lockRatio = isShiftActive(e) || state.aspectLocked;
+        const lockRatio = isShiftActive(modifiers) || state.aspectLocked;
 
-        if (handle.includes('e')) w = Math.max(8, pt.x - x);
-        if (handle.includes('s')) h = Math.max(8, pt.y - y);
+        if (handle.includes('e')) w = Math.max(8, snappedPt.x - x);
+        if (handle.includes('s')) h = Math.max(8, snappedPt.y - y);
         if (handle.includes('w')) {
           const right = x + w;
-          x = Math.min(right - 8, pt.x);
+          x = Math.min(right - 8, snappedPt.x);
           w = right - x;
         }
         if (handle.includes('n')) {
           const bottom = y + h;
-          y = Math.min(bottom - 8, pt.y);
+          y = Math.min(bottom - 8, snappedPt.y);
           h = bottom - y;
         }
 
@@ -2565,12 +2976,11 @@
         const node = dragOp.el.nodes[dragOp.idx];
         if (!node) return;
         if (dragOp.part === 'anchor') {
-          const targetPt = isShiftActive(e) ? snapAngle45(dragOp.startPt, pt) : pt;
+          const targetPt = isShiftActive(modifiers) ? snapAngle45(dragOp.startPt, snappedPt) : snappedPt;
           const dx = targetPt.x - dragOp.lastPt.x;
           const dy = targetPt.y - dragOp.lastPt.y;
           dragOp.lastPt = targetPt;
 
-          // Move ALL selected nodes together!
           state.selectedNodeIndices.forEach(nIdx => {
             const n = dragOp.el.nodes[nIdx];
             if (!n) return;
@@ -2579,27 +2989,27 @@
             if (n.hOut) { n.hOut.x += dx; n.hOut.y += dy; }
           });
         } else if (dragOp.part === 'hIn') {
-          const targetPt = isShiftActive(e) ? snapAngle45(node, pt) : pt;
+          const targetPt = isShiftActive(modifiers) ? snapAngle45(node, snappedPt) : snappedPt;
           node.hIn = { x: targetPt.x, y: targetPt.y };
-          if (isAltActive(e)) node.linked = false;
-          if (node.linked !== false && !isAltActive(e) && node.hOut) {
+          if (isAltActive(modifiers)) node.linked = false;
+          if (node.linked !== false && !isAltActive(modifiers) && node.hOut) {
             node.hOut = { x: node.x + (node.x - targetPt.x), y: node.y + (node.y - targetPt.y) };
           }
         } else if (dragOp.part === 'hOut') {
-          const targetPt = isShiftActive(e) ? snapAngle45(node, pt) : pt;
+          const targetPt = isShiftActive(modifiers) ? snapAngle45(node, snappedPt) : snappedPt;
           node.hOut = { x: targetPt.x, y: targetPt.y };
-          if (isAltActive(e) && !dragOp.forceSymmetric) node.linked = false;
-          if ((dragOp.forceSymmetric || (node.linked !== false && !isAltActive(e))) && node.hIn) {
+          if (isAltActive(modifiers) && !dragOp.forceSymmetric) node.linked = false;
+          if ((dragOp.forceSymmetric || (node.linked !== false && !isAltActive(modifiers))) && node.hIn) {
             node.hIn = { x: node.x + (node.x - targetPt.x), y: node.y + (node.y - targetPt.y) };
           }
         }
         render();
       }
-    });
+    }
 
-    function cleanupPointer(e) {
-      activePointers.delete(e.pointerId);
-      if (activePointers.size < 2) twoFingerPan = null;
+    function finishPrimaryClickUp() {
+      activeSnapIndicator = { x: null, y: null };
+      renderGuides();
       updateCanvasCursor(false);
 
       if (penState.isDraggingHandle) {
@@ -2608,6 +3018,7 @@
           history[historyIndex] = JSON.stringify({
             frame: state.frame,
             elements: state.elements,
+            guides: state.guides,
             penActive: penState.active,
             penNodes: penState.nodes
           });
@@ -2625,6 +3036,26 @@
       }
 
       if (!dragOp) return;
+
+      if (dragOp.type === 'guide-drag') {
+        const g = dragOp.guide;
+        const stageRect = svgEl.getBoundingClientRect();
+        const screenPos = g.orientation === 'h'
+          ? state.view.y + g.pos * state.view.zoom
+          : state.view.x + g.pos * state.view.zoom;
+        // Dragging guide back onto the ruler deletes it (just like Adobe Illustrator!)
+        if (screenPos < 22 || (g.orientation === 'h' && screenPos > stageRect.height) || (g.orientation === 'v' && screenPos > stageRect.width)) {
+          state.guides = state.guides.filter(item => item.id !== g.id);
+          showToast('خط راهنما حذف شد');
+        } else {
+          showToast(dragOp.isNew ? 'خط راهنما اضافه شد' : 'خط راهنما جابه‌جا شد');
+        }
+        pushHistory();
+        render();
+        dragOp = null;
+        return;
+      }
+
       if (['create', 'resize', 'node-drag'].includes(dragOp.type)) {
         pushHistory();
         if (dragOp.type === 'create') {
@@ -2634,6 +3065,142 @@
       }
       if (dragOp.type === 'move' && dragOp.moved) pushHistory();
       dragOp = null;
+    }
+
+    // Pointer Events Dispatcher (Separating Mouse vs Mobile Laptop-Trackpad Touch)
+    svgEl.addEventListener('pointerdown', (e) => {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      // Two-Finger Touch Pan ONLY (Strictly isolated from Double-Tap Trackpad Click)
+      if (activePointers.size === 2) {
+        dragOp = null;
+        marqueeBox = null;
+        if (trackpad.isDoubleTapDragging) {
+          trackpad.isDoubleTapDragging = false;
+          finishPrimaryClickUp();
+        }
+        trackpad.lastTapTime = 0; // Reset double-tap timer so two-finger gestures never trigger click
+        const pts = Array.from(activePointers.values());
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        twoFingerPan = {
+          startMidX: midX,
+          startMidY: midY,
+          origViewX: state.view.x,
+          origViewY: state.view.y
+        };
+        updateCanvasCursor(true);
+        renderOverlay();
+        return;
+      }
+
+      // TOUCH MODE: Laptop Trackpad Behavior
+      // Single touch & drag = Move Virtual Cursor (NO left click!)
+      // Double tap (and optional hold-drag) = Left Click (and Drag!)
+      if (e.pointerType === 'touch') {
+        const now = performance.now();
+        const dt = now - trackpad.lastTapTime;
+        const distFromLastTap = Math.hypot(e.clientX - trackpad.lastTapX, e.clientY - trackpad.lastTapY);
+
+        if (trackpad.cursorScreenX === null || trackpad.cursorScreenY === null) {
+          trackpad.cursorScreenX = e.clientX;
+          trackpad.cursorScreenY = e.clientY;
+        }
+
+        trackpad.activeTouchId = e.pointerId;
+        trackpad.lastTouchX = e.clientX;
+        trackpad.lastTouchY = e.clientY;
+
+        if (dt > 40 && dt < 340 && distFromLastTap < 42) {
+          // Double Tap Detected -> Perform Left Click at Virtual Cursor!
+          trackpad.isDoubleTapDragging = true;
+          trackpad.lastTapTime = 0;
+          updateVirtualCursorDOM(trackpad.cursorScreenX, trackpad.cursorScreenY, true);
+          const hitEl = getHitTargetAtScreen(trackpad.cursorScreenX, trackpad.cursorScreenY);
+          handlePrimaryClickDown(trackpad.cursorScreenX, trackpad.cursorScreenY, hitEl, e, true);
+        } else {
+          // First Tap -> Move cursor smoothly to finger if far, or prepare relative trackpad glide
+          trackpad.lastTapTime = now;
+          trackpad.lastTapX = e.clientX;
+          trackpad.lastTapY = e.clientY;
+          trackpad.isDoubleTapDragging = false;
+          updateVirtualCursorDOM(trackpad.cursorScreenX, trackpad.cursorScreenY, false);
+          handlePointerHoverOrDrag(trackpad.cursorScreenX, trackpad.cursorScreenY, e);
+        }
+        return;
+      }
+
+      // MOUSE / STYLUS MODE: Standard Desktop Behavior
+      if (e.button === 1 || (isSpaceActive() && !penState.isDraggingHandle)) {
+        e.preventDefault();
+        dragOp = { type: 'pan', startX: e.clientX - state.view.x, startY: e.clientY - state.view.y };
+        updateCanvasCursor(true);
+        return;
+      }
+
+      if (e.button !== 0) return;
+      handlePrimaryClickDown(e.clientX, e.clientY, e.target, e, false);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // Two-Finger Pan
+      if (twoFingerPan && activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        state.view.x = twoFingerPan.origViewX + (midX - twoFingerPan.startMidX);
+        state.view.y = twoFingerPan.origViewY + (midY - twoFingerPan.startMidY);
+        updateViewportTransform();
+        return;
+      }
+
+      // Touch Trackpad Movement
+      if (e.pointerType === 'touch') {
+        if (activePointers.size !== 1 || e.pointerId !== trackpad.activeTouchId) return;
+        const dx = e.clientX - trackpad.lastTouchX;
+        const dy = e.clientY - trackpad.lastTouchY;
+        trackpad.lastTouchX = e.clientX;
+        trackpad.lastTouchY = e.clientY;
+
+        // If user moves finger significantly during first tap, cancel double-tap trigger
+        if (!trackpad.isDoubleTapDragging && Math.hypot(e.clientX - trackpad.lastTapX, e.clientY - trackpad.lastTapY) > 14) {
+          trackpad.lastTapTime = 0;
+        }
+
+        const stageRect = document.getElementById('canvas-stage').getBoundingClientRect();
+        trackpad.cursorScreenX = Math.min(stageRect.right - 2, Math.max(stageRect.left + 2, trackpad.cursorScreenX + dx));
+        trackpad.cursorScreenY = Math.min(stageRect.bottom - 2, Math.max(stageRect.top + 2, trackpad.cursorScreenY + dy));
+
+        updateVirtualCursorDOM(trackpad.cursorScreenX, trackpad.cursorScreenY, trackpad.isDoubleTapDragging);
+        handlePointerHoverOrDrag(trackpad.cursorScreenX, trackpad.cursorScreenY, e);
+        return;
+      }
+
+      // Standard Mouse Move
+      handlePointerHoverOrDrag(e.clientX, e.clientY, e);
+    });
+
+    function cleanupPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) twoFingerPan = null;
+
+      if (e.pointerType === 'touch') {
+        if (trackpad.isDoubleTapDragging) {
+          trackpad.isDoubleTapDragging = false;
+          updateVirtualCursorDOM(trackpad.cursorScreenX, trackpad.cursorScreenY, false);
+          finishPrimaryClickUp();
+        }
+        if (activePointers.size === 0) {
+          trackpad.activeTouchId = null;
+        }
+        return;
+      }
+
+      finishPrimaryClickUp();
     }
 
     window.addEventListener('pointerup', cleanupPointer);
@@ -2667,7 +3234,7 @@
       const scale = Math.min((stage.width - 60) / state.frame.w, (stage.height - 120) / state.frame.h, 0.85);
       state.view.zoom = Math.max(0.25, Number(scale.toFixed(2)));
       state.view.x = (stage.width - state.frame.w * state.view.zoom) / 2;
-      state.view.y = Math.max(46, (stage.height - state.frame.h * state.view.zoom) / 2 - 10);
+      state.view.y = Math.max(54, (stage.height - state.frame.h * state.view.zoom) / 2 - 4);
       updateViewportTransform();
     }
 
@@ -2710,6 +3277,7 @@
       }
 
       const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.code === 'KeyR') { e.preventDefault(); toggleRulers(); return; }
       if (mod && e.code === 'KeyZ') {
         e.preventDefault();
         if (e.shiftKey) redo(); else undo();
@@ -2763,6 +3331,8 @@
       const vp = document.getElementById('viewport');
       vp.setAttribute('transform', `translate(${state.view.x}, ${state.view.y}) scale(${state.view.zoom})`);
       document.getElementById('zoom-label').textContent = Math.round(state.view.zoom * 100) + '%';
+      renderRulers();
+      renderGuides();
     }
 
     function render() {
@@ -2770,6 +3340,7 @@
       updateCanvasCursor(false);
       renderArtboard();
       renderScene();
+      renderGuides();
       requestAnimationFrame(() => renderOverlay());
       renderLayersPanel();
       renderInspector();
@@ -3021,7 +3592,7 @@
     }
 
     // ==========================================
-    // INSPECTOR PANEL (INCLUDES ALIGNMENT & NODE CURVE CONVERSION)
+    // INSPECTOR PANEL
     // ==========================================
     function renderAlignSection(contextLabel) {
       return `
@@ -3116,6 +3687,23 @@
                 <input type="checkbox" ${state.frame.visible ? 'checked' : ''} onchange="updateFrame('visible', this.checked)" /> نمایش
               </label>
             </div>
+          </div>
+
+          <div class="prop-section">
+            <div class="prop-title">
+              <span>خط‌کش و خطوط راهنما (Guides)</span>
+              <span style="font-size:10px; color:#00e5ff;">${state.guides.length} خط</span>
+            </div>
+            <div class="prop-grid">
+              <button class="btn-secondary" onclick="toggleRulers()">${state.rulersVisible ? 'مخفی کردن خط‌کش' : 'نمایش خط‌کش'}</button>
+              <button class="btn-secondary" onclick="state.snapEnabled = !state.snapEnabled; renderInspector();">${state.snapEnabled ? 'چسبندگی: روشن' : 'چسبندگی: خاموش'}</button>
+            </div>
+            ${state.guides.length ? `
+              <div class="prop-grid">
+                <button class="btn-secondary" onclick="toggleGuidesLock()">${state.guidesLocked ? 'باز کردن قفل' : 'قفل راهنماها'}</button>
+                <button class="btn-secondary" style="color:var(--danger);" onclick="clearAllGuides()">پاک کردن همه</button>
+              </div>
+            ` : `<span style="font-size:10px; color:var(--text-muted);">برای ساخت خط راهنما، از روی خط‌کش بالا یا چپ به داخل صفحه بکشید.</span>`}
           </div>
 
           <div class="prop-section">
@@ -3246,6 +3834,7 @@
     function setFrameUnit(unit) {
       state.frame.unit = unit;
       renderArtboard();
+      renderRulers();
       renderInspector();
     }
 
@@ -3504,7 +4093,6 @@
       img.src = url;
     }
 
-    // Download Open-Layer Native Project File (.lmn - pure UTF-8 JSON structure, 100% antivirus-safe)
     function downloadLMNProject() {
       const fname = getSanitizedFileName();
       const projectData = {
@@ -3512,7 +4100,8 @@
         version: '1.0',
         exportedAt: new Date().toISOString(),
         frame: state.frame,
-        elements: state.elements
+        elements: state.elements,
+        guides: state.guides
       };
       const jsonStr = JSON.stringify(projectData, null, 2);
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
@@ -3525,13 +4114,11 @@
       showToast(`پروژه لایه‌باز ${fname}.lmn ذخیره شد`);
     }
 
-    // Universal Import Handler (.lmn, .svg, .png, .jpg, .jpeg, .webp)
     function handleUniversalFileUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const lowerName = file.name.toLowerCase();
 
-      // 1. Open-Layer .LMN Project File
       if (lowerName.endsWith('.lmn')) {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -3540,6 +4127,7 @@
             if (parsed && parsed.format === 'LIMINI_VECTOR_PROJECT' && Array.isArray(parsed.elements)) {
               if (parsed.frame) state.frame = parsed.frame;
               state.elements = parsed.elements;
+              if (Array.isArray(parsed.guides)) state.guides = parsed.guides;
               state.selectedIds = [];
               penState.active = false;
               pushHistory();
@@ -3558,7 +4146,6 @@
         return;
       }
 
-      // 2. Raster Image Import (.png, .jpg, .jpeg, .webp)
       if (file.type.startsWith('image/') && !lowerName.endsWith('.svg')) {
         const reader = new FileReader();
         reader.onload = (ev) => {
@@ -3593,7 +4180,6 @@
         return;
       }
 
-      // 3. SVG Vector File
       const reader = new FileReader();
       reader.onload = (ev) => {
         document.getElementById('svg-import-box').value = ev.target.result;
